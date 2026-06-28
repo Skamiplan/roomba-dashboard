@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.cs]
+indent_size = 4
+
+# Modernization preferences adopted for this codebase, so style stays consistent and
+# `dotnet format style --verify-no-changes` (run in CI) catches regressions.
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+
+# Deliberately NOT enforced (see the test-suite / CI discussion):
+#   CA1873  — logging-argument evaluation; left as-is by choice.
+#   IDE0055 — whitespace/formatting; the hand-aligned JSON initializers are intentional,
+#             so the CI gate runs `style` + `analyzers` only, not the whitespace pass.
+dotnet_diagnostic.CA1873.severity = none
+dotnet_diagnostic.IDE0055.severity = none
+
+[*.{json,js,ts,tsx,vue,yml,yaml,css,html}]
+indent_size = 2

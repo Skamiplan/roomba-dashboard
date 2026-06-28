@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path=".gitignore" />
+    <File Path="Start-RoombaControl.ps1" />
+    <File Path="Start Roomba Control.bat" />
+  </Folder>
+  <Project Path="RoombaSharp/RoombaSharp.csproj" />
+  <Project Path="RoombaSharp.Tests/RoombaSharp.Tests.csproj" />
+  <Project Path="RoombaControl.Api/RoombaControl.Api.csproj" />
+  <Folder Name="/RoombaControl.Web/">
+    <File Path="RoombaControl.Web/package.json" />
+    <File Path="RoombaControl.Web/vite.config.ts" />
+    <File Path="RoombaControl.Web/tsconfig.json" />
+    <File Path="RoombaControl.Web/index.html" />
+    <File Path="RoombaControl.Web/README.md" />
+  </Folder>
+</Solution>

@@ -1,0 +1,31 @@
+# --- Secrets: never commit iRobot credentials ---
+appsettings.Local.json
+appsettings.*.Local.json
+*.user
+.env
+
+# --- .NET ---
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+
+# Built SPA is generated from RoombaControl.Web; rebuild with `npm run build`
+RoombaControl.Api/wwwroot/
+
+# --- Node / Vite ---
+node_modules/
+RoombaControl.Web/dist/
+*.local
+
+# --- IDE ---
+.vs/
+.idea/
+*.swp
+.DS_Store
+
+# NuGet pack output
+artifacts/
+
+# Personal map snapshot (your home floor plan) — keep it local
+RoombaControl.Api/MapData/*.geojson

@@ -1,0 +1,19 @@
+# Build outputs & deps (regenerated inside the image)
+**/bin
+**/obj
+**/node_modules
+RoombaControl.Web/dist
+RoombaControl.Api/wwwroot
+
+# Secrets & local config — never bake into an image
+.env
+**/appsettings.Local.json
+*.user
+
+# VCS / IDE / scratch
+.git
+.gitignore
+**/.vs
+**/.idea
+**/.vscode
+artifacts/
