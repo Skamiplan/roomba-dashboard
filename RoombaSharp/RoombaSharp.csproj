@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Ship the XML doc for IntelliSense, but don't fail/warn on members that aren't documented yet. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+
+    <!-- NuGet package metadata -->
+    <PackageId>RoombaSharp</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Skamiplan</Authors>
+    <Description>Unofficial .NET client for newest-generation (2024+, V4) iRobot Roomba robots over the iRobot cloud (AWS IoT MQTT): authentication, live status, commands, cleaning modes, maps, keep-out/no-mop zones, spot clean, and routines. Not affiliated with iRobot.</Description>
+    <PackageTags>roomba;irobot;vacuum;robot-vacuum;iot;mqtt;smarthome;home-automation</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Skamiplan/roomba-dashboard</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Skamiplan/roomba-dashboard</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MQTTnet" Version="5.1.0.1559" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Expose internal helpers (SigV4 clock injection, map body builders, JSON parsers) to the test project. -->
+    <InternalsVisibleTo Include="RoombaSharp.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

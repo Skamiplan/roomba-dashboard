@@ -1,0 +1,16 @@
+services:
+  escobar:
+    build: .
+    image: escobar
+    container_name: escobar
+    ports:
+      - "5180:5180"
+    environment:
+      ASPNETCORE_URLS: http://+:5180
+      # iRobot credentials — supplied from .env (copy .env.example -> .env).
+      # The "__" maps to the config section separator (Roomba:Email, etc.).
+      Roomba__Email: ${ROOMBA_EMAIL:?set ROOMBA_EMAIL in .env}
+      Roomba__Password: ${ROOMBA_PASSWORD:?set ROOMBA_PASSWORD in .env}
+      Roomba__CountryCode: ${ROOMBA_COUNTRY_CODE:-US}
+      Roomba__HouseholdId: ${ROOMBA_HOUSEHOLD_ID:-}
+    restart: unless-stopped

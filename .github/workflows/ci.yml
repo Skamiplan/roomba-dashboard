@@ -1,0 +1,40 @@
+name: CI
+
+# Build, test, and lint on every push to main and every pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore RoombaControl.slnx
+
+      - name: Build
+        run: dotnet build RoombaControl.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test RoombaControl.slnx -c Release --no-build --verbosity normal
+
+      # Style + analyzer gate. Runs `style` and `analyzers` (not the whitespace pass) so
+      # the deliberately hand-aligned initializers and CA1873 — both opted out in
+      # .editorconfig — don't fail CI, while everything else must stay clean.
+      - name: Lint (code style)
+        run: dotnet format style RoombaControl.slnx --verify-no-changes --severity info
+
+      - name: Lint (analyzers)
+        run: dotnet format analyzers RoombaControl.slnx --verify-no-changes --severity info
