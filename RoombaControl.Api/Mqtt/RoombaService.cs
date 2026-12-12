@@ -32,6 +32,7 @@ public sealed class RoombaService : IHostedService, IAsyncDisposable
     public RobotSession? Session => _client.Session;
     public string? ActivePmapId => _client.ActivePmapId;
     public string? ActivePmapvId => _client.ActivePmapvId;
+    public bool MarkMapMissing(string pmapId) => _client.MarkMapMissing(pmapId);
 
     public Task SendCommandAsync(string verb) => _client.SendCommandAsync(verb);
     public Task SendStartAsync(StartOptions opts) => _client.SendStartAsync(opts);

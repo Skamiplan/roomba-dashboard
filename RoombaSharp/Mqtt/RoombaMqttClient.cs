@@ -100,6 +100,54 @@ public sealed class RoombaMqttClient : IAsyncDisposable
     public string? ActivePmapId { get; private set; }
     public string? ActivePmapvId { get; private set; }
 
+    // The maps the robot lists, and those of them the cloud has said it does not have.
+    private readonly Lock _mapsLock = new();
+    private List<(string Id, string Version)> _maps = [];
+    private readonly HashSet<string> _missingMaps = [];
+
+    /// <summary>
+    /// Chooses the active map from the ones the robot lists. The robot can keep listing a map
+    /// that no longer exists in the cloud (deleted, or replaced by a new mapping run), and it can
+    /// list that one first. So: skip the maps the cloud reported missing, and of the rest take the
+    /// one changed last (version ids are timestamps, "yyMMddTHHmmss.fff", so they sort as text).
+    /// </summary>
+    internal static (string Id, string Version)? PickActiveMap(
+        IEnumerable<(string Id, string Version)> maps, IReadOnlySet<string> missing)
+    {
+        (string Id, string Version)? best = null;
+        foreach (var m in maps)
+        {
+            if (missing.Contains(m.Id))
+            {
+                continue;
+            }
+
+            if (best is null || string.CompareOrdinal(m.Version, best.Value.Version) > 0)
+            {
+                best = m;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Call when the cloud answered that a map does not exist: it is skipped from then on and the
+    /// active map moves to the next one the robot lists. Returns true when another map became active.
+    /// </summary>
+    public bool MarkMapMissing(string pmapId)
+    {
+        lock (_mapsLock)
+        {
+            _missingMaps.Add(pmapId);
+            var pick = PickActiveMap(_maps, _missingMaps);
+            ActivePmapId = pick?.Id;
+            ActivePmapvId = pick?.Version;
+            _log.LogWarning("Map {Map} does not exist in the cloud; active map is now {Active}", pmapId, pick?.Id ?? "(none)");
+            return pick is not null;
+        }
+    }
+
     public async Task StartAsync(CancellationToken ct)
     {
         await ConnectAsync(ct);
@@ -381,17 +429,25 @@ public sealed class RoombaMqttClient : IAsyncDisposable
             {
                 st.MapCount = maps.Count;
                 st.HasMap = maps.Count > 0;
-                if (maps.FirstOrDefault() is JsonObject m0)
+                var listed = new List<(string Id, string Version)>();
+                foreach (var entry in maps.OfType<JsonObject>())
                 {
-                    ActivePmapId = Str(m0, "p2map_id") ?? ActivePmapId;
-                    ActivePmapvId = Str(m0, "p2mapv_id") ?? ActivePmapvId;
+                    if (Str(entry, "p2map_id") is { } id && Str(entry, "p2mapv_id") is { } version)
+                    {
+                        listed.Add((id, version));
+                    }
                 }
-                else
+
+                lock (_mapsLock)
                 {
-                    // No maps anymore (deleted on the robot) — drop the stale ids so room-clean
-                    // and spot-clean don't target a map that no longer exists.
-                    ActivePmapId = null;
-                    ActivePmapvId = null;
+                    _maps = listed;
+                    _missingMaps.IntersectWith(listed.Select(listedMap => listedMap.Id)); // forget maps the robot no longer lists
+                    // Not simply the first: see PickActiveMap. With no usable map (none listed, or
+                    // all deleted) the ids are dropped, so room-clean and spot-clean don't target
+                    // a map that no longer exists.
+                    var pick = PickActiveMap(_maps, _missingMaps);
+                    ActivePmapId = pick?.Id;
+                    ActivePmapvId = pick?.Version;
                 }
             }
 

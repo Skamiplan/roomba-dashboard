@@ -24,12 +24,31 @@ public sealed class MapController(RoombaService svc, MapService maps, IWebHostEn
     [HttpGet]
     public async Task<Results<ContentHttpResult, Ok<MapResponse>>> Get()
     {
-        if (svc.Session is { } session && svc.ActivePmapId is { } pmap && svc.ActivePmapvId is { } pmapv)
+        // The robot may list a map the cloud no longer has; each such answer moves the active
+        // map on to the robot's next one (a handful of tries is more maps than a robot keeps).
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            var live = await maps.GetMapAsync(session, pmap, pmapv);
-            if (live is not null)
+            if (svc.Session is not { } session || svc.ActivePmapId is not { } pmap || svc.ActivePmapvId is not { } pmapv)
             {
-                return TypedResults.Content(live.ToJsonString(), "application/json");
+                break;
+            }
+
+            try
+            {
+                var live = await maps.GetMapAsync(session, pmap, pmapv);
+                if (live is not null)
+                {
+                    return TypedResults.Content(live.ToJsonString(), "application/json");
+                }
+
+                break;
+            }
+            catch (MapNotFoundException)
+            {
+                if (!svc.MarkMapMissing(pmap))
+                {
+                    break;
+                }
             }
         }
 

@@ -65,4 +65,20 @@ public class StateMappingTests
         Assert.Equal("Bin full", RobotMaps.Error[34]);
         Assert.Equal("OK", RobotMaps.Error[0]);
     }
+
+    [Fact]
+    public void PickActiveMap_takes_the_map_changed_last_not_the_first_listed()
+    {
+        var maps = new[] { ("old", "260802T184531.160"), ("new", "261208T134531.306") };
+        Assert.Equal(("new", "261208T134531.306"), RoombaMqttClient.PickActiveMap(maps, new HashSet<string>()));
+    }
+
+    [Fact]
+    public void PickActiveMap_skips_maps_the_cloud_reported_missing()
+    {
+        var maps = new[] { ("a", "260802T184531.160"), ("b", "261208T134531.306") };
+        Assert.Equal(("a", "260802T184531.160"), RoombaMqttClient.PickActiveMap(maps, new HashSet<string> { "b" }));
+        Assert.Null(RoombaMqttClient.PickActiveMap(maps, new HashSet<string> { "a", "b" }));
+        Assert.Null(RoombaMqttClient.PickActiveMap([], new HashSet<string>()));
+    }
 }

@@ -13,6 +13,9 @@ namespace RoombaSharp.Services;
 /// /v1/p2maps API using the AWS STS credentials from /v2/login (SigV4 signed), then
 /// downloads + extracts the GeoJSON bundle. Results are cached briefly.
 /// </summary>
+/// <summary>The cloud said the requested map does not exist (deleted, or replaced by a new one).</summary>
+public sealed class MapNotFoundException(string message) : HttpRequestException(message);
+
 public sealed class MapService(HttpClient http, ILogger<MapService> log)
 {
     private static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(5);
@@ -21,6 +24,7 @@ public sealed class MapService(HttpClient http, ILogger<MapService> log)
     private DateTimeOffset _cacheAt;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
+    /// <exception cref="MapNotFoundException">The cloud does not have this map.</exception>
     public async Task<JsonObject?> GetMapAsync(RobotSession s, string pmapId, string pmapvId, CancellationToken ct = default)
     {
         var key = $"{pmapId}/{pmapvId}";
@@ -78,6 +82,10 @@ public sealed class MapService(HttpClient http, ILogger<MapService> log)
             _cacheAt = DateTimeOffset.UtcNow;
             log.LogInformation("Fetched live map {Key} ({Rooms} rooms)", key, rooms?["features"]?.AsArray().Count ?? 0);
             return result;
+        }
+        catch (MapNotFoundException)
+        {
+            throw; // not a hiccup: this map is gone, the caller should try another one
         }
         catch (Exception ex)
         {
@@ -297,6 +305,17 @@ public sealed class MapService(HttpClient http, ILogger<MapService> log)
         req.Headers.TryAddWithoutValidation("content-type", "application/json; charset=utf-8");
         await SigV4.SignAsync(req, s.AwsAccessKeyId, s.AwsSecretKey, s.AwsSessionToken, s.Region, ct: ct);
         using var resp = await http.SendAsync(req, ct);
+        if (!resp.IsSuccessStatusCode)
+        {
+            // The cloud answers 400 with "AspenError.MapNotFound" for a map the robot still lists
+            // but that no longer exists. Callers can then move on to the robot's next map.
+            var text = await resp.Content.ReadAsStringAsync(ct);
+            if (text.Contains("MapNotFound", StringComparison.Ordinal))
+            {
+                throw new MapNotFoundException($"The cloud has no such map ({(int)resp.StatusCode}).");
+            }
+        }
+
         resp.EnsureSuccessStatusCode();
         return JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))?.AsObject();
     }
