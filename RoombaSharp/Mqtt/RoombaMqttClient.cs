@@ -42,6 +42,7 @@ public sealed class RoombaMqttClient : IAsyncDisposable
     private readonly ConcurrentDictionary<string, JsonObject> _shadows = new();
     private double? _poseX, _poseY, _poseTheta;
     private readonly List<double[]> _path = [];
+    private double _pathSpacing = PathTrail.StartSpacing; // guarded by _pathLock, like _path
     private readonly Lock _pathLock = new();
     private string? _missionId;
     private readonly SemaphoreSlim _connLock = new(1, 1);
@@ -326,15 +327,8 @@ public sealed class RoombaMqttClient : IAsyncDisposable
                         continue;
                     }
 
-                    if (_path.Count == 0 ||
-                        Math.Abs(_path[^1][0] - x.Value) + Math.Abs(_path[^1][1] - y.Value) > 0.05)
-                    {
-                        _path.Add([x.Value, y.Value]);
-                        if (_path.Count > 3000)
-                        {
-                            _path.RemoveAt(0);
-                        }
-                    }
+                    // The whole run stays: when the line is full it is thinned, not cut at the start.
+                    PathTrail.Add(_path, ref _pathSpacing, x.Value, y.Value);
                 }
             }
             RebuildState();
@@ -396,6 +390,7 @@ public sealed class RoombaMqttClient : IAsyncDisposable
                     lock (_pathLock)
                     {
                         _path.Clear();
+                        _pathSpacing = PathTrail.StartSpacing;
                     }
 
                     _poseX = _poseY = _poseTheta = null; // don't render last mission's position
